@@ -1,5 +1,7 @@
 # driveshell
 
+[![CI](https://github.com/Hardrivetech/driveShell/actions/workflows/ci.yml/badge.svg)](https://github.com/Hardrivetech/driveShell/actions/workflows/ci.yml) [![Release](https://github.com/Hardrivetech/driveShell/actions/workflows/release.yml/badge.svg)](https://github.com/Hardrivetech/driveShell/actions/workflows/release.yml)
+
 Minimal, fast, cross-platform customizable shell prototype written in Rust.
 
 Build:
