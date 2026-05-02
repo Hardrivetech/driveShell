@@ -246,11 +246,10 @@ fn fuzzy_match(s: &str, pat: &str) -> bool {
     if pat.is_empty() { return true; }
     let mut s_iter = s.chars();
     for pc in pat.chars() {
-        let mut found = false;
-        while let Some(sc) = s_iter.next() {
-            if sc.eq_ignore_ascii_case(&pc) { found = true; break; }
+        // advance s_iter until we find a char matching pc
+        if !s_iter.any(|sc| sc.eq_ignore_ascii_case(&pc)) {
+            return false;
         }
-        if !found { return false; }
     }
     true
 }
@@ -271,7 +270,7 @@ fn format_prompt(cfg: &Config) -> String {
         }
     }
 
-    let raw = cfg.prompt.as_ref().map(String::as_str).unwrap_or("driveshell> ");
+    let raw = cfg.prompt.as_deref().unwrap_or("driveshell> ");
     let cwd_raw = env::current_dir()
         .ok()
         .and_then(|p| p.file_name().map(|s| s.to_string_lossy().into_owned()))
@@ -307,7 +306,7 @@ fn run_command_line(line: &str, cfg: &mut Config) -> Result<()> {
 
     match cmd_l.as_str() {
         "cd" => {
-            let target = args.get(0).map(|s| PathBuf::from(s)).unwrap_or_else(|| PathBuf::from("."));
+            let target = args.first().copied().map(PathBuf::from).unwrap_or_else(|| PathBuf::from("."));
             if let Err(e) = env::set_current_dir(&target) {
                 eprintln!("cd: {}", e);
             }
@@ -574,12 +573,12 @@ fn main() -> Result<()> {
                             "reload" | "source" => { println!("reload|source - Reload configuration from ~/.driveshellrc"); }
                             "exit" | "quit" => { println!("exit, quit - Exit driveshell"); }
                             other => {
-                                if plugins.contains_key(other) {
+                                        if plugins.contains_key(other) {
                                     println!("Plugin '{}': external executable in ~/.driveshell/plugins", other);
-                                } else if cfg.aliases.as_ref().map_or(false, |a| a.contains_key(other)) {
-                                    if let Some(val) = cfg.aliases.as_ref().and_then(|a| a.get(other)) {
-                                        println!("Alias '{}': {}", other, val);
-                                    }
+                                        } else if cfg.aliases.as_ref().is_some_and(|a| a.contains_key(other)) {
+                                            if let Some(val) = cfg.aliases.as_ref().and_then(|a| a.get(other)) {
+                                                println!("Alias '{}': {}", other, val);
+                                            }
                                 } else {
                                     println!("No help for '{}'", other);
                                 }
@@ -608,7 +607,7 @@ fn main() -> Result<()> {
                 // plugin invocation precedence: do not trigger if builtin or alias
                 let is_builtin = ["cd","exit","quit","alias","unalias","prompt","reload","source","help"]
                     .contains(&first_l.as_str());
-                let is_alias = cfg.aliases.as_ref().map_or(false, |a| a.contains_key(first));
+                let is_alias = cfg.aliases.as_ref().is_some_and(|a| a.contains_key(first));
                 if !is_builtin && !is_alias {
                     if let Some(path) = plugins.get(&first_l) {
                         // call plugin executable with remaining args and a small plugin env API
@@ -663,8 +662,7 @@ mod tests {
 
     #[test]
     fn test_format_prompt_replaces() {
-        let mut cfg = Config::default();
-        cfg.prompt = Some("{user}@{cwd}$ ".to_string());
+        let cfg = Config { prompt: Some("{user}@{cwd}$ ".to_string()), ..Default::default() };
         let out = format_prompt(&cfg);
         assert!(!out.contains("{user}"));
         assert!(!out.contains("{cwd}"));
