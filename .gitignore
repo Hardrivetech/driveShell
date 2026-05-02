@@ -1,0 +1,33 @@
+.DS_Store
+Thumbs.db
+
+# Rust/Cargo
+/target/
+
+# Local build artifacts
+/out/
+/dist/
+/build/
+
+# Binary artifacts
+driveshell
+driveshell.exe
+
+# Editor directories
+.vscode/
+.idea/
+
+# Environment and local configuration
+.env
+.env.local
+.driveshellrc
+.driveshell_history
+.driveshell/
+
+# Logs and temp files
+*.log
+*.tmp
+*~
+
+# Backup files
+*.rs.bk

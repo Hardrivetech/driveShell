@@ -1,0 +1,7 @@
+gs = "git status"
+# Example prompt supports placeholders: {cwd} and {user}
+prompt = "{user}@{cwd}> "
+
+[aliases]
+ll = "ls -la"
+gs = "git status"
